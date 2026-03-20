@@ -26,14 +26,16 @@ class PythonRules:
         # f2 Có phải dòng bắt đầu với Block không? (0 or 1)
         f2_is_block_start = 1 if self.block_start_re.search(line) else 0
 
-        # f3: phân loại từ khóa (0: không có, 1: def|class, 2: if/for/while...)
-        f3_keyword_type = 0
+        # f3 Có phải là đóng khối không? (không: 0 or có: 1)
+        f3_is_block_end = 0
+        # f4: phân loại từ khóa (0: không có, 1: def|class, 2: if/for/while...)
+        f4_keyword_type = 0
         if self.definition_re.search(line):
-            f3_keyword_type = 1
+            f4_keyword_type = 1
         elif self.control_re.search(line):
-            f3_keyword_type = 2
+            f4_keyword_type = 2
 
-        return [f1_indent, f2_is_block_start, f3_keyword_type]
+        return [f1_indent, f2_is_block_start, f3_is_block_end, f4_keyword_type]
 
 # rules = PythonRules()
 # line = input("Code: ")

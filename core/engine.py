@@ -1,37 +1,54 @@
 import numpy as np
 
+
 class LinterEngine:
-    def __init__(self, indent_step = 4):
+    def __init__(self, indent_step=4):
         self.indent_step = indent_step
 
     def analyze(self, features_list):
         """
-        Dùng NumPy để phân tích lỗi thụt lề.
-        features_list: List các vector [indent, is_block_start, keyword_type]
+        Phân tích lỗi thụt lề cho cả ngôn ngữ dùng Ngoặc (C++) và dùng Lề (Python).
+        features_list: List các vector [indent, is_block_start, is_block_end, keyword_type]
         """
-        # 1. Chuyển list thành NumPy Array (Ma trận đặc trưng)
         X = np.array(features_list)
+        n_lines = X.shape[0]
+        if n_lines == 0:
+            return np.array([]), np.array([])
 
-        n_lines = X.shape[0] # n_lines = 3
-        if n_lines < 2:
-            return []
-
-        # 2. Lấy cột Indent thực tế (cột 0) và cột Block Start (cột 1)
-        actual_indent = X[:, 0]
+        # Tách các cột đặc trưng
+        actual_indents = X[:, 0]
         block_starts = X[:, 1]
+        block_ends = X[:, 2]
 
-        # 3. Calc Expected Indent
-        expected_indent = np.zeros(n_lines)
+        # Khởi tạo mảng kết quả
+        expected_indents = np.zeros(n_lines)
 
-        expected_indent[0] = actual_indent[0]
+        # Mốc lề bắt đầu (thường là 0)
+        current_expected = actual_indents[0]
+        expected_indents[0] = current_expected
 
+        # Quét tuyến tính O(n) qua mảng NumPy để xử lý Trạng thái dây chuyền
         for i in range(1, n_lines):
-            if block_starts[i - 1] == 1:
-                expected_indent[i] = expected_indent[i-1] + self.indent_step
-            else:
-                expected_indent[i] = actual_indent[i]
+            # 1. XỬ LÝ GIẢM LỀ TƯỜNG MINH (Cho C++, Java...)
+            # Dấu } xuất hiện -> giảm ngay 1 level
+            if block_ends[i] == 1:
+                current_expected = max(0, current_expected - self.indent_step)
 
-        # Delta = Thực tế - kỳ vọng
-        error = actual_indent - expected_indent
+            # 2. XỬ LÝ GIẢM LỀ NGẦM ĐỊNH (Cho Python, YAML...)
+            # Nếu lề thực tế nhỏ hơn kỳ vọng VÀ là một mốc lề hợp lệ (chia hết cho indent_step)
+            elif actual_indents[i] < current_expected and actual_indents[i] % self.indent_step == 0:
+                # Chấp nhận sự thụt lùi này làm mốc kỳ vọng mới
+                current_expected = actual_indents[i]
 
-        return error, expected_indent
+            # Gán lề kỳ vọng cho dòng hiện tại
+            expected_indents[i] = current_expected
+
+            # 3. XỬ LÝ TĂNG LỀ CHO DÒNG TIẾP THEO (Dùng chung cho mọi ngôn ngữ)
+            # Dấu { hoặc : xuất hiện ở dòng này -> dòng sau phải tăng lề
+            if block_starts[i] == 1:
+                current_expected += self.indent_step
+
+        # Tính toán ma trận sai lệch bằng NumPy Vectorization
+        errors = actual_indents - expected_indents
+
+        return errors, expected_indents
