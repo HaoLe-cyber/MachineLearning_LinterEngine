@@ -1,9 +1,10 @@
 from rules.cpp_rules import CppRules
 from core.engine import LinterEngine
 
-user_code = """int main() {
+user_code = """
+    int main() {
     int a = 10;
-        if (a > 5) {
+    if (a > 5) {
         print("Lỗi thụt lề ở đây");
     }
 return 0;

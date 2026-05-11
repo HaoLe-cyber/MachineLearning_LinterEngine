@@ -27,6 +27,9 @@ class LinterEngine:
         current_expected = actual_indents[0]
         expected_indents[0] = current_expected
 
+        if block_starts[0] == 1:
+            current_expected += self.indent_step
+
         # Quét tuyến tính O(n) qua mảng NumPy để xử lý Trạng thái dây chuyền
         for i in range(1, n_lines):
             # 1. XỬ LÝ GIẢM LỀ TƯỜNG MINH (Cho C++, Java...)
@@ -38,7 +41,8 @@ class LinterEngine:
             # Nếu lề thực tế nhỏ hơn kỳ vọng VÀ là một mốc lề hợp lệ (chia hết cho indent_step)
             elif actual_indents[i] < current_expected and actual_indents[i] % self.indent_step == 0:
                 # Chấp nhận sự thụt lùi này làm mốc kỳ vọng mới
-                current_expected = actual_indents[i]
+                if block_starts[i-1] == 0:
+                    current_expected = actual_indents[i]
 
             # Gán lề kỳ vọng cho dòng hiện tại
             expected_indents[i] = current_expected
